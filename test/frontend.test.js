@@ -132,7 +132,7 @@ test('sun and moon stay centred in the same animated layer as glow and rays',()=
  assert.match(html,/#atmosphere \.celestial-system \.rays\{/);
  assert.match(html,/left:calc\(50% - var\(--glow-radius\)\)/);
  assert.match(html,/left:calc\(50% - var\(--ray-radius\)\)/);
- assert.match(html,/const celestial=\$\('celestialSystem'\);celestial\.style\.transform/);
+ assert.match(html,/const celestial=\$\('celestialSystem'\);[^\n]*celestial\.style\.transform/);
  assert.doesNotMatch(html,/const celestial=\$\('celestial'\);celestial\.style\.transform/);
  assert.match(html,/--glow-size:600px;--glow-radius:300px/);
 });
@@ -166,4 +166,11 @@ test('all hourly WMO icons exist in the SVG sprite and forecast has no blank sho
  assert.match(h.get('hourIcons').innerHTML,/#i-unknown/);
  assert.equal(h.get('hourFrame').style['--hour-count'],5);
  assert.equal(h.get('hourChart').viewBox,'0 0 400 66');
+});
+
+test('optical bloom and cirrus use the live condition and shared measured solar position',()=>{
+ assert.match(html,/data-condition="sunny"\]\[data-night="false"\] \.optical-flare/);
+ assert.match(html,/--flare-y:calc\(var\(--celestial-top,135px\) \+ 97.5px \+ var\(--flare-parallax,0px\)\)/);
+ assert.match(html,/class="optical-flare" aria-hidden="true"/);
+ assert.doesNotMatch(html,/\?scenario=|manualWeatherScene/);
 });
