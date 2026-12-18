@@ -143,3 +143,10 @@ test('air report uses shared update time rather than claiming station observatio
  assert.equal(h.get('aqi').textContent,10);assert.match(h.get('airStation').textContent,/資料更新/);assert.doesNotMatch(h.get('airStation').textContent,/觀測/);
  assert.match(h.get('airReadings').innerHTML,/資料時間/); await h.refresh();assert.equal(h.get('aqi').textContent,'—');
 });
+
+test('new official forecasts and UV observations display separately, missing values are not zero',async()=>{
+ const h=harness([{...payload('多雲'),uv:{index:2,level:'低'},uvForecast:{validFor:'2026-12-18',index:3,description:'中等'},uvHistory:{days:[{date:'2026-12-17',maxIndex:1.6},{date:'2026-12-18',maxIndex:null}]},coastal:{reports:[{validFor:'2026-12-18',area:'澳門海上',description:'浪高 0.6 至 2.0 公尺'}]}},payload('多雲')]);await settle();
+ assert.match(h.get('uv').innerHTML,/2/);assert.match(h.get('uvForecastBrief').textContent,/預測最高 3/);
+ assert.match(h.get('uvHistory').innerHTML,/1.6/);assert.match(h.get('uvHistory').innerHTML,/—/);assert.match(h.get('coastalForecast').innerHTML,/浪高/);
+ await h.refresh();assert.equal(h.get('uvForecastBrief').textContent,'');assert.match(h.get('coastalForecast').innerHTML,/暫未能取得/);
+});

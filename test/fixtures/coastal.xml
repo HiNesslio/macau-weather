@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<CoastalForecast xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="coastalforecast.xsd">
+ <System>
+  <SysAuthor>SMG-InfoGrp</SysAuthor>
+  <SysPubdate>2026-12-18 09:01:04</SysPubdate>
+  <SysLanguage>0</SysLanguage>
+ </System>
+ <Custom>
+  <CoastalForecastReport>
+   <ValidFor>2026-12-18</ValidFor>
+   <Area>澳門海上</Area>
+   <SituationDescription>一股東北季風正影響本澳海上天氣。</SituationDescription>
+   <WeatherDescription>有雨。
+視野微弱至平常。
+吹 3 至 5 級 偏北風。
+浪高 0.6 至 2.0 公尺，浪向偏東。
+海水溫度約為攝氏 22 度。</WeatherDescription>
+   <TTS>一股東北季風正影響本澳海上天氣。有雨。
+視野微弱至平常。
+吹 3 至 5 級 偏北風。
+浪高 0.6 至 2.0 公尺，浪向偏東。
+海水溫度約為攝氏 22 度。</TTS>
+  </CoastalForecastReport>
+ </Custom>
+</CoastalForecast>

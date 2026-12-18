@@ -20,7 +20,7 @@
 
 `vercel.json` 已包含建置、輸出、函數執行時間及安全標頭設定。只將 `index.html` 複製至公開靜態目錄，API 由根目錄 `api/weather.js` 執行。
 
-部署完成後，開啟 `/api/weather`，應收到 JSON；完整成功時 `unavailable` 為 `[]`。再確認首頁實況時間、七日預報和逐小時圖表。此專案已於 2026-11-05 部署至 Vercel，公開首頁及正式 API 均已驗證；首版五個資料來源已驗證；目前已擴充為九個來源。
+部署完成後，開啟 `/api/weather`，應收到 JSON；完整成功時 `unavailable` 為 `[]`。再確認首頁實況時間、七日預報和逐小時圖表。此專案已於 2026-11-05 部署至 Vercel，公開首頁及正式 API 均已驗證；首版五個資料來源已驗證；目前已擴充為十二個來源。
 
 ## 實際資料來源
 
@@ -32,6 +32,9 @@
 | 各類警告狀態 | SMG 警告 RSS | 解析表格；區分沒有警告、生效及無法確認 |
 | 未來 12 小時氣溫、降雨機率 | Open-Meteo Forecast API | 澳門座標 22.1987, 113.5439；模型預報，並非 SMG 觀測 |
 | 即時紫外線 | SMG `c_actualUVI.xml` | 顯示讀數、級別及觀測時間，0 為有效值 |
+| 紫外線預報 | DSMG `c_forecastUVI.xml` | 保留有效日期與預測最高值（Type 1），不當作實測 |
+| 過去七日紫外線 | DSMG `c_7daysUV.xml` | Type 10 為 07:00–17:00 實測最高，未錄得時保留 null |
+| 澳門海上天氣 | DSMG `c_coastal_forecast.xml` | 保留有效日期、海域、氣象形勢及官方預報 |
 | 六站空氣污染物濃度 | DSMG [hourlyIndex.json](https://cdn.dsmg.gov.mo/uploads/weather/zh-MO/hourlyIndex.json) | PM2.5、PM10、NO₂、O₃、SO₂、CO；不是 AQI。使用共用報表更新時間 `hourlyIndex.updatedAt`，不將 CDN 檔案生成時間當成觀測時間；缺少個別站點觀測時間時保持 null |
 | 空氣質量指數預報 | SMG `c_foreiqa.xml` | 路邊、高密度住宅區、一般性；保留有效日期 |
 | 各區完整氣象站實況 | SMG `c_actualweather.xml` | 氣溫、濕度、風速、陣風、風向、露點、海平面氣壓；缺值不補零 |
@@ -83,7 +86,7 @@ npm run build
 
 ## 即時警告與首屏資訊
 
-`/api/warnings` 直接平行讀取 https://xml.smg.gov.mo/ 所列六個獨立警告 XML：熱帶氣旋、暴雨、季候風、雷暴、風暴潮、海嘯。此接口獨立於一般天氣更新，瀏覽器每 60 秒及回到前景時查詢，完整成功回應只快取 30 秒，不使用 stale-while-revalidate；部分失敗不快取。
+`/api/warnings` 直接平行讀取 https://xml.dsmg.gov.mo/ 所列六個獨立警告 XML：熱帶氣旋、暴雨、季候風、雷暴、風暴潮、海嘯。此接口獨立於一般天氣更新，瀏覽器每 60 秒及回到前景時查詢，完整成功回應只快取 30 秒，不使用 stale-while-revalidate；部分失敗不快取。
 
 官方 `Status` 定義：0 沒有警告、1 現正懸掛、2 除下、3 沒有警告下的預報。發布／發出時間是公告變更時間，不當成讀取失敗。警告生效時置頂顯示信號名稱、官方圖示、發出時間、原文摘要及官方公告連結。未知或失敗不視為無警告；先前生效的信號若未能重新確認，保留並顯示「狀態待確認」，收到明確取消狀態才移除。
 
@@ -113,7 +116,7 @@ npm run build
 
 ## 當日預測高低溫
 
-`dailyForecast` 直接使用 `https://xml.smg.gov.mo/c_7daysforecast.xml` 中 `ValidFor` 等於澳門當日日期的一筆資料，依 `Temperature/Type` 的 1／2 取得最高／最低。不以第一筆資料位置或其他日期代替。原有 `current.high`／`low` 欄位同步回傳這組預測值，並以 `current.extrema.kind = forecast_daily` 標明語義；原簡報的實測高低溫另存 `observedHigh`／`observedLow`，兩者不混用。
+`dailyForecast` 直接使用 `https://xml.dsmg.gov.mo/c_7daysforecast.xml` 中 `ValidFor` 等於澳門當日日期的一筆資料，依 `Temperature/Type` 的 1／2 取得最高／最低。不以第一筆資料位置或其他日期代替。原有 `current.high`／`low` 欄位同步回傳這組預測值，並以 `current.extrema.kind = forecast_daily` 標明語義；原簡報的實測高低溫另存 `observedHigh`／`observedLow`，兩者不混用。
 
 ## 天氣警告與太陽／月亮定位
 
@@ -122,3 +125,5 @@ npm run build
 ### 天體視覺效果同步
 
 `#celestialSystem` 是共同的絕對定位容器，包含 `.celestial`（太陽／月亮）、`.sky-glow`（光暈）和 `.rays`（旋轉光芒）。警告卡片改變高度時，只需更新容器的 `--celestial-top`；光暈與光芒各自相對容器中心佈局（手機使用 600px 光暈、520px 光芒，桌面維持原先大小）。捲動視差亦移到容器，不再只移動天體造成光暈錯位，保留原先日夜和天氣透明度效果。
+
+2026-12-18：XML 與 RSS 入口更新為新版 `xml.dsmg.gov.mo`、`rss.dsmg.gov.mo`。新增紫外線預報、歷史及海上天氣；資料仍分開標示預報與觀測。

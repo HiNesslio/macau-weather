@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
-import { loadWeather, FEEDS, parseCurrent, parseSevenDays, parseToday, parseWarnings, parseHourly, parseUV, parseAir, parseAirForecast, parseStations, attachDailyForecast } from '../lib/weather.js';
+import { loadWeather, FEEDS, parseCurrent, parseSevenDays, parseToday, parseWarnings, parseHourly, parseUV, parseUVForecast, parseUVHistory, parseCoastal, parseAir, parseAirForecast, parseStations, attachDailyForecast } from '../lib/weather.js';
 import handler from '../api/weather.js';
 const fixture = name => readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const now = new Date('2026-11-05T21:05:00+08:00');
@@ -50,10 +50,10 @@ test('partial upstream failure preserves other sources and identifies the missin
    if (url === FEEDS.current) return new Response('unavailable', { status: 503 });
    return new Response(data[url]);
  }, now);
- assert.deepEqual(result.unavailable, ['current']); assert.equal(result.air.stations.length, 6); assert.equal(result.current, null);
+ assert.deepEqual(result.unavailable, ['current','uvForecast','uvHistory','coastal']); assert.equal(result.air.stations.length, 6); assert.equal(result.current, null);
  assert.equal(result.sevenDays.days.length, 7); assert.equal(result.hourly.hours.length, 12);
  const allDown = await loadWeather(async () => { throw Error('offline'); }, now);
- assert.equal(allDown.unavailable.length, 9);
+ assert.equal(allDown.unavailable.length, Object.keys(FEEDS).length);
 });
 test('API returns 503 without caching when every provider is unavailable and rejects writes', async () => {
  const original = globalThis.fetch;
@@ -130,3 +130,18 @@ test('forecast parsing uses Type rather than XML order, and forecast remains ava
  const changed=parseAir(raw).stations.find(s=>s.code==='TG'); assert.equal(changed.pm25,null); assert.equal(changed.co,0); assert.equal(changed.o3,null);
  raw.hourlyIndex.updatedAt=''; assert.throws(()=>parseAir(raw));
  });
+
+test('new UV forecast and history preserve exact dates and missing history values',async()=>{
+ const date=new Date('2026-12-18T11:30:00+08:00');
+ const raw=await fixture('uvForecast.xml'), f=parseUVForecast(raw,date);
+ assert.equal(f.index,3);assert.equal(f.validFor,'2026-12-18');assert.equal(f.publishedAt,'2026-12-18T09:15+08:00');
+ assert.throws(()=>parseUVForecast(raw,new Date('2026-12-19T01:00:00+08:00')));
+ assert.equal(parseUVForecast(raw.replace('<Value>3</Value>','<Value>0</Value>'),date).index,0);
+ const h=parseUVHistory(await fixture('uvHistory.xml'),date);
+ assert.equal(h.days.length,7);assert.equal(h.days[2].maxIndex,5.8);assert.equal(h.days[6].maxIndex,null);
+});
+test('coastal forecast keeps official text and rejects past dates',async()=>{
+ const raw=await fixture('coastal.xml'),r=parseCoastal(raw,new Date('2026-12-18T11:30:00+08:00'));
+ assert.equal(r.reports[0].area,'澳門海上');assert.match(r.reports[0].description,/0.6 至 2.0/);
+ assert.throws(()=>parseCoastal(raw,new Date('2026-12-20T00:00:00+08:00')));
+});

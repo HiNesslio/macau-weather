@@ -263,7 +263,7 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
     <div class="metric"><div class="metric-title"><svg><use href="#i-droplet"/></svg>過去一小時雨量</div><div class="metric-value" id="observedRain">—</div><div class="metric-caption" id="rainStation">大炮台 · 氣象局實測</div><div class="metric-caption" id="rainToday"></div></div>
    <div class="metric"><div class="metric-title"><svg><use href="#i-wind"/></svg>風速</div><div class="metric-value" id="wind">—</div><div class="metric-caption" id="windDirection">未提供</div></div>
    <div class="metric"><div class="metric-title"><svg><use href="#i-droplet"/></svg>相對濕度</div><div class="metric-value" id="humidity">—</div></div>
-   <div class="metric"><div class="metric-title"><svg><use href="#i-sun"/></svg>紫外線指數</div><div class="metric-value" id="uv">—</div><div class="metric-caption"><span id="uvTime">正在取得官方讀數</span></div></div>
+   <div class="metric"><div class="metric-title"><svg><use href="#i-sun"/></svg>紫外線指數</div><div class="metric-value" id="uv">—</div><div class="metric-caption"><span id="uvTime">正在取得官方讀數</span></div><div class="metric-caption" id="uvForecastBrief"></div></div>
     <div class="metric"><div class="metric-title">PM2.5</div><div class="metric-value" id="aqi">—</div><div class="metric-caption"><span id="aqiLevel">µg/m³</span> · <span id="airStation">大潭山</span></div></div>
     </div>
    </section>
@@ -306,12 +306,14 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
 
    <div class="panel environment-panel"><div class="panel-header">空氣污染物實測濃度 <span class="hint" id="airTime">正在取得資料</span></div><div class="table-scroller" id="airReadings"><p class="empty-state">正在讀取各站空氣資料…</p></div><p class="table-note">µg/m³；CO：mg/m³</p></div>
    <div class="panel environment-panel"><div class="panel-header">空氣質量指數預報 <span class="hint" id="airForecastTime">官方預報</span></div><div id="airForecast"><p class="empty-state">正在讀取官方預報…</p></div></div>
+   <div class="panel environment-panel"><div class="panel-header">紫外線 <span class="hint">氣象局</span></div><div id="uvForecastDetail"><p class="empty-state">正在讀取官方預報…</p></div><div class="table-scroller" id="uvHistory"><p class="empty-state">正在讀取歷史紫外線…</p></div></div>
+   <div class="panel environment-panel"><div class="panel-header">澳門海上天氣 <span class="hint" id="coastalTime">官方預報</span></div><div id="coastalForecast"><p class="empty-state">正在讀取官方預報…</p></div></div>
    <div class="panel environment-panel"><div class="panel-header">各區氣象站 <span class="hint" id="stationTime">正在取得資料</span></div><div class="table-scroller" id="stationReadings"><p class="empty-state">正在讀取各站實況…</p></div></div>
   </section>
 
    </div>
   </dialog>
-  <footer class="container footer"><strong>澳門天氣</strong><p class="sources"><a href="https://xml.smg.gov.mo/" target="_blank" rel="noopener noreferrer">SMG 官方資料</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo 模型預報</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>警告以氣象局公告為準。</p></footer>
+  <footer class="container footer"><strong>澳門天氣</strong><p class="sources"><a href="https://xml.dsmg.gov.mo/zh-hant/" target="_blank" rel="noopener noreferrer">SMG 官方資料</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo 模型預報</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>警告以氣象局公告為準。</p></footer>
  </main>
 </div>
 <script type="module" src="./assets/weather-sheets.js"></script>
@@ -408,6 +410,7 @@ function resetUnverified(){
  $('currentTemp').textContent='—';$('hi').textContent='—';$('lo').textContent='—';$('feels').textContent='—';
  $('humidity').textContent='—';$('wind').textContent='—';$('windDirection').innerHTML='未提供';
  $('uv').textContent='—';$('aqi').textContent='—';$('aqiLevel').textContent='µg/m³';$('airStation').textContent='空氣資料暫未能取得';$('uvTime').textContent='紫外線資料暫未能取得';
+ $('uvForecastBrief').textContent='';$('uvForecastDetail').innerHTML='<p class="empty-state">紫外線預報暫未能取得。</p>';$('uvHistory').innerHTML='<p class="empty-state">歷史紫外線暫未能取得。</p>';$('coastalTime').textContent='暫未能取得';$('coastalForecast').innerHTML='<p class="empty-state">海上天氣預報暫未能取得。</p>';
  $('rainChance').textContent='—';
  $('hourLabels').innerHTML='<div style="grid-column:span 12;text-align:left;color:#60768a;font-size:15px;padding:26px 0">逐小時預報暫未能取得。</div>';
  $('hourIcons').innerHTML='';$('hourTemps').innerHTML='';$('hourRains').innerHTML='';$('hourLine').setAttribute('d','');$('hourArea').setAttribute('d','');$('hourDots').innerHTML='';
@@ -435,6 +438,13 @@ function renderEnvironment(d){
  const uv=d.uv;
  $('uv').innerHTML=Number.isFinite(uv?.index)?esc(uv.index)+'<small>'+esc(uv.level)+'</small>':'—';
  $('uvTime').textContent=uv?dated('觀測',uv.observedAt):'紫外線資料暫未能取得';
+ const uvForecast=d.uvForecast, uvHistory=d.uvHistory;
+ $('uvForecastBrief').textContent=Number.isFinite(uvForecast?.index)?uvForecast.validFor.slice(5).replace('-','/')+' 預測最高 '+uvForecast.index:'';
+ $('uvForecastDetail').innerHTML=uvForecast?'<p class="table-note">'+esc(uvForecast.validFor)+' · 預測最高 '+esc(uvForecast.index)+' · '+esc(uvForecast.description)+'</p>':'<p class="empty-state">紫外線預報暫未能取得。</p>';
+ $('uvHistory').innerHTML=uvHistory?.days?.length?table(['日期','實測最高 UV（07–17 時）'],uvHistory.days.map(v=>[v.date,reading(v.maxIndex)])):'<p class="empty-state">歷史紫外線暫未能取得。</p>';
+ const coastal=d.coastal;
+ $('coastalTime').textContent=coastal?'發布 '+fmtTime(coastal.publishedAt):'暫未能取得';
+ $('coastalForecast').innerHTML=coastal?.reports?.length?coastal.reports.map(v=>'<div class="table-note"><strong>'+esc(v.validFor)+' · '+esc(v.area)+'</strong><p>'+esc(v.situation)+'</p><p>'+esc(v.description)+'</p></div>').join(''):'<p class="empty-state">海上天氣預報暫未能取得。</p>';
  const air=d.air,stations=air?.stations||[];
  const ambient=stations.find(s=>s.code==='TG'&&Number.isFinite(s.pm25));
  if(ambient){$('aqi').textContent=reading(ambient.pm25);$('airStation').textContent=ambient.name+' · '+(ambient.observedAt?dated('觀測',ambient.observedAt):dated('資料更新',air.publishedAt));} else { $('aqi').textContent='—';$('airStation').textContent='空氣資料暫未能取得'; }
@@ -506,7 +516,7 @@ function applyLive(){
 }
 async function refreshLive(){
  try{const res=await fetch('/api/weather',{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('upstream unavailable');
- const data=await res.json();if(!['current','today','sevenDays','hourly','warnings','uv','air','airForecast','stations'].some(k=>data[k]))throw Error('empty');
+ const data=await res.json();if(!['current','today','sevenDays','hourly','warnings','uv','uvForecast','uvHistory','coastal','air','airForecast','stations'].some(k=>data[k]))throw Error('empty');
  livePayload=data;liveFail=false;applyLive();
  }catch(e){liveFail=true;if(!livePayload){resetUnverified();renderEnvironment({});$('conditionName').textContent='資料暫未能取得';$('conditionDescription').textContent='官方資料連線暫時不可用，請稍後再試。';liveStatus.textContent='實況更新未成功，稍後重試';document.querySelector('.meta-label').textContent='數據連接中斷';}else{applyLive();liveStatus.textContent+=' · 更新失敗，顯示上次資料';}}
 }

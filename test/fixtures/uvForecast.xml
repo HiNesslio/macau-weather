@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<ForecastUV-Index>
+ <System>
+  <SysPubdate>2026-12-18 09:15 GMT+8</SysPubdate>
+  <SysLanguage>0</SysLanguage>
+ </System>
+ <Custom>
+  <ForecastUVBReport>
+   <ValidFor>2026-12-18</ValidFor>
+   <UV-Index>
+    <Type>1</Type>
+    <Value>3</Value>
+   </UV-Index>
+   <Description>預測12月18日最高紫外線指數約為 3，級別屬於中等。</Description>
+   <Icon>
+    <IconName>UVIndex03.jpg</IconName>
+    <IconURL>https://cdn.dsmg.gov.mo/assets/uv/UVIndex03.jpg</IconURL>
+   </Icon>
+  </ForecastUVBReport>
+ </Custom>
+</ForecastUV-Index>
