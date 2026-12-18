@@ -174,3 +174,13 @@ test('optical bloom and cirrus use the live condition and shared measured solar 
  assert.match(html,/class="optical-flare" aria-hidden="true"/);
  assert.doesNotMatch(html,/\?scenario=|manualWeatherScene/);
 });
+
+test('special advisory card is prominent, separate from active warnings, retained on unknown and cleared on cancellation',async()=>{
+ const checkedAt=new Date().toISOString(),entries=[{key:'rainstorm',active:false,status:0}];
+ const item={key:'cooling',active:true,title:'降溫提示',description:'請注意保暖。',publishedAt:'2026-12-18T09:15+08:00',iconUrl:'https://cdn.dsmg.gov.mo/assets/icons/tempdrop.png'};
+ const h=harness([payload('多雲')],[{checkedAt,entries,advisories:[item]},{checkedAt,entries,advisories:[{key:'cooling',active:null}]},{checkedAt,entries,advisories:[{key:'cooling',active:false}]}]);await settle();
+ assert.equal(h.get('weatherAdvisories').hidden,false);assert.match(h.get('weatherAdvisories').innerHTML,/特別提示/);assert.match(h.get('weatherAdvisories').innerHTML,/tempdrop/);
+ assert.equal(h.get('warningCards').innerHTML,'');
+ await h.refreshWarnings();assert.match(h.get('weatherAdvisories').innerHTML,/狀態待確認/);
+ await h.refreshWarnings();assert.equal(h.get('weatherAdvisories').hidden,true);assert.equal(h.get('weatherAdvisories').innerHTML,'');
+});
