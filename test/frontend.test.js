@@ -136,3 +136,10 @@ test('sun and moon stay centred in the same animated layer as glow and rays',()=
  assert.doesNotMatch(html,/const celestial=\$\('celestial'\);celestial\.style\.transform/);
  assert.match(html,/--glow-size:600px;--glow-radius:300px/);
 });
+
+test('air report uses shared update time rather than claiming station observation time',async()=>{
+ const air={publishedAt:'2026-12-18T08:45+08:00',stations:[{code:'TG',name:'大潭山（一般性）',pm25:10,observedAt:null}]};
+ const h=harness([{...payload('多雲'),air},payload('多雲')]); await settle();
+ assert.equal(h.get('aqi').textContent,10);assert.match(h.get('airStation').textContent,/資料更新/);assert.doesNotMatch(h.get('airStation').textContent,/觀測/);
+ assert.match(h.get('airReadings').innerHTML,/資料時間/); await h.refresh();assert.equal(h.get('aqi').textContent,'—');
+});

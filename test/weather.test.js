@@ -45,12 +45,12 @@ test('hourly forecast uses actual API arrays, nulls and UTC instants', async () 
  assert.throws(() => parseHourly(data, now));
 });
 test('partial upstream failure preserves other sources and identifies the missing feed', async () => {
- const data = Object.fromEntries(await Promise.all(Object.keys(FEEDS).map(async key => [FEEDS[key], await fixture(['hourly','air'].includes(key) ? `${key}.json` : `${key}.xml`)])));
+ const data = Object.fromEntries(await Promise.all(Object.keys(FEEDS).map(async key => [FEEDS[key], await fixture(['hourly','air'].includes(key) ? `${key === 'air' ? 'air-new' : key}.json` : `${key}.xml`)])));
  const result = await loadWeather(async url => {
    if (url === FEEDS.current) return new Response('unavailable', { status: 503 });
    return new Response(data[url]);
  }, now);
- assert.deepEqual(result.unavailable, ['current']); assert.equal(result.current, null);
+ assert.deepEqual(result.unavailable, ['current']); assert.equal(result.air.stations.length, 6); assert.equal(result.current, null);
  assert.equal(result.sevenDays.days.length, 7); assert.equal(result.hourly.hours.length, 12);
  const allDown = await loadWeather(async () => { throw Error('offline'); }, now);
  assert.equal(allDown.unavailable.length, 9);
@@ -119,3 +119,14 @@ test('forecast parsing uses Type rather than XML order, and forecast remains ava
  const d=attachDailyForecast({current:null,sevenDays:parseSevenDays(xml)},new Date('2026-11-06T02:15:00+08:00'));
  assert.equal(d.current,null);assert.equal(d.dailyForecast.high,30);assert.equal(d.dailyForecast.low,24);
 });
+
+ test('new official air report maps six stations and preserves units without fabricating observations', async () => {
+ const raw = JSON.parse(await fixture('air-new.json')); const data = parseAir(raw);
+ assert.equal(data.stations.length,6); assert.deepEqual(data.stations.map(s=>s.code), ['PO','KH','EN','TC','TG','CD']);
+ const tg=data.stations.find(s=>s.code==='TG'); assert.equal(tg.pm25,10); assert.equal(tg.pm10,33); assert.equal(tg.co,.8);
+ assert.equal(data.publishedAt,'2026-12-18T08:45+08:00'); assert.ok(data.stations.every(s=>s.observedAt===null));
+ assert.equal(data.units.co,'mg/m³'); assert.equal(data.units.pm25,'µg/m³');
+ raw.hourlyIndex.hos[4].pm25='--'; raw.hourlyIndex.hos[4].co=0; raw.hourlyIndex.hos[4].o3=false;
+ const changed=parseAir(raw).stations.find(s=>s.code==='TG'); assert.equal(changed.pm25,null); assert.equal(changed.co,0); assert.equal(changed.o3,null);
+ raw.hourlyIndex.updatedAt=''; assert.throws(()=>parseAir(raw));
+ });

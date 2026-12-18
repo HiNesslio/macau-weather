@@ -437,9 +437,9 @@ function renderEnvironment(d){
  $('uvTime').textContent=uv?dated('觀測',uv.observedAt):'紫外線資料暫未能取得';
  const air=d.air,stations=air?.stations||[];
  const ambient=stations.find(s=>s.code==='TG'&&Number.isFinite(s.pm25));
- if(ambient){$('aqi').textContent=reading(ambient.pm25);$('airStation').textContent=ambient.name+' · '+dated('觀測',ambient.observedAt);}
- $('airTime').textContent=air?dated('發布',air.publishedAt):'暫未能取得';
- $('airReadings').innerHTML=stations.length?table(['測站','觀測時間','PM2.5','PM10','NO₂','O₃','SO₂','CO'],stations.map(v=>[v.name,fmtTime(v.observedAt),...['pm25','pm10','no2','o3','so2','co'].map(k=>reading(v[k]))])):'<p class="empty-state">空氣監測資料暫未能取得，將自動重試。</p>';
+ if(ambient){$('aqi').textContent=reading(ambient.pm25);$('airStation').textContent=ambient.name+' · '+(ambient.observedAt?dated('觀測',ambient.observedAt):dated('資料更新',air.publishedAt));} else { $('aqi').textContent='—';$('airStation').textContent='空氣資料暫未能取得'; }
+ $('airTime').textContent=air?dated('資料更新',air.publishedAt):'暫未能取得';
+ $('airReadings').innerHTML=stations.length?table(['測站','資料時間','PM2.5','PM10','NO₂','O₃','SO₂','CO'],stations.map(v=>[v.name,v.observedAt?dated('觀測',v.observedAt):dated('更新',air.publishedAt),...['pm25','pm10','no2','o3','so2','co'].map(k=>reading(v[k]))])):'<p class="empty-state">空氣監測資料暫未能取得，將自動重試。</p>';
  const forecast=d.airForecast;
  $('airForecastTime').textContent=forecast?'發布 '+fmtTime(forecast.publishedAt):'暫未能取得';
  $('airForecast').innerHTML=forecast?'<p class="table-note">'+esc(forecast.description)+'</p><div class="forecast-areas">'+forecast.areas.map(a=>'<div><span>'+esc(a.name)+'</span><strong>'+esc(a.range)+'</strong><span>'+esc(a.level)+'</span><small>有效日期 '+esc(a.validFor)+'</small></div>').join('')+'</div>':'<p class="empty-state">官方空氣質量預報暫未能取得。</p>';

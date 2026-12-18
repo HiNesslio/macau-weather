@@ -32,7 +32,7 @@
 | 各類警告狀態 | SMG 警告 RSS | 解析表格；區分沒有警告、生效及無法確認 |
 | 未來 12 小時氣溫、降雨機率 | Open-Meteo Forecast API | 澳門座標 22.1987, 113.5439；模型預報，並非 SMG 觀測 |
 | 即時紫外線 | SMG `c_actualUVI.xml` | 顯示讀數、級別及觀測時間，0 為有效值 |
-| 六站空氣污染物濃度 | SMG `latestAirConcentration.json` | PM2.5、PM10、NO₂、O₃、SO₂、CO；不是 AQI |
+| 六站空氣污染物濃度 | DSMG [hourlyIndex.json](https://cdn.dsmg.gov.mo/uploads/weather/zh-MO/hourlyIndex.json) | PM2.5、PM10、NO₂、O₃、SO₂、CO；不是 AQI。使用共用報表更新時間 `hourlyIndex.updatedAt`，不將 CDN 檔案生成時間當成觀測時間；缺少個別站點觀測時間時保持 null |
 | 空氣質量指數預報 | SMG `c_foreiqa.xml` | 路邊、高密度住宅區、一般性；保留有效日期 |
 | 各區完整氣象站實況 | SMG `c_actualweather.xml` | 氣溫、濕度、風速、陣風、風向、露點、海平面氣壓；缺值不補零 |
 
