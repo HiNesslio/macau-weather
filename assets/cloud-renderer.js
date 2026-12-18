@@ -16,16 +16,17 @@ export class CloudRenderer {
    const h=Math.ceil(this.height*layer.h),w=Math.ceil(im.naturalWidth*h/im.naturalHeight);
    const day=document.createElement('canvas');day.width=w;day.height=h;const g=day.getContext('2d');g.drawImage(im,0,0,w,h);
    const night=document.createElement('canvas');night.width=w;night.height=h;const n=night.getContext('2d');n.drawImage(day,0,0);n.globalCompositeOperation='source-atop';n.fillStyle='rgba(42,62,87,.76)';n.fillRect(0,0,w,h);
-   return this.cache[layer.id]={day,night,w,h};
+   const storm=document.createElement('canvas');storm.width=w;storm.height=h;const st=storm.getContext('2d');st.drawImage(day,0,0);st.globalCompositeOperation='source-atop';st.fillStyle='rgba(55,81,107,.36)';st.fillRect(0,0,w,h);
+   return this.cache[layer.id]={day,night,storm,w,h};
  }
- draw(g,scene,dt,daylight,still=false){
+ draw(g,scene,dt,daylight,still=false,windMotion=1){
    const key=scene.lightning?'storm':scene.rain?'rain':scene.fog?'overcast':recipes[scene.id]?scene.id:'cloudy';const target=recipes[key];
    const k=still?1:1-Math.pow(.0015,Math.min(dt,.05));this.current=this.current.map((v,i)=>v+(target[i]-v)*k);
-   g.save();layers.forEach((l,i)=>{const cached=this.sprite(l);if(!cached)return;const {day,night,w,h}=cached;
-     if(!still)this.offsets[i]+=Math.min(dt,.05)*l.speed*this.current[0]*(scene.windy||1);
+   g.save();layers.forEach((l,i)=>{const cached=this.sprite(l);if(!cached)return;const {day,night,storm,w,h}=cached;
+     if(!still)this.offsets[i]+=Math.min(dt,.05)*l.speed*this.current[0]*(scene.windy||1)*windMotion;
      const off=((this.offsets[i]%w)+w)%w,bob=still?0:1.6*Math.sin(this.offsets[i]/l.speed*.12+i*1.7);
      g.globalCompositeOperation=l.blend;
-     for(const [texture,multiplier] of [[day,daylight],[night,1-daylight]]){
+     for(const [texture,multiplier] of [[key==='storm'?storm:day,daylight],[night,1-daylight]]){
        g.globalAlpha=l.alpha*this.current[i+1]*multiplier;
        if(g.globalAlpha<.001)continue;
        for(let x=-off;x<this.width;x+=w)g.drawImage(texture,x,this.height*l.y+bob,w,h);

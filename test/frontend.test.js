@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { inferScene, solarState } from '../assets/weather-state.js';
+import { inferScene, solarState, hourlyWeather, WMO_WEATHER } from '../assets/weather-state.js';
 import { renderForecastRows, getSolarTimes, temperatureColor, temperatureRangeGradient } from '../assets/forecast-view.js';
 import { warningView, mergeWarnings } from '../assets/warning-view.js';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -18,7 +18,7 @@ function harness(responses,warningResponses=[]){
  const events={};
  const document={readyState:'loading',hidden:false,getElementById:get,querySelector:get,querySelectorAll(){return [];},addEventListener(name,fn){events[name]=fn;}};
  const window={innerWidth:1280,devicePixelRatio:1,matchMedia(){return {matches:false,addEventListener(){}};},addEventListener(){}};
- const globals={document,window,inferScene,solarState,renderForecastRows,getSolarTimes,warningView,mergeWarnings,CloudRenderer:class{resize(){}draw(){}},Intl,Date,URL,AbortSignal,performance,
+ const globals={document,window,inferScene,solarState,hourlyWeather,renderForecastRows,getSolarTimes,warningView,mergeWarnings,CloudRenderer:class{resize(){}draw(){}},Intl,Date,URL,AbortSignal,performance,
   requestAnimationFrame(){return 1;},cancelAnimationFrame(){},setInterval(fn,ms){intervals.push({fn,ms});},
   async fetch(url){const next=url==='/api/warnings'?(warningResponses.shift()||{checkedAt:new Date().toISOString(),entries:[{key:'typhoon',active:false,status:0},{key:'rainstorm',active:false,status:0}]}):responses.shift();if(next instanceof Error)throw next;return {ok:true,json:async()=>next};}};
  runInNewContext(code,globals);events.DOMContentLoaded();
@@ -149,4 +149,21 @@ test('new official forecasts and UV observations display separately, missing val
  assert.match(h.get('uv').innerHTML,/2/);assert.match(h.get('uvForecastBrief').textContent,/預測最高 3/);
  assert.match(h.get('uvHistory').innerHTML,/1.6/);assert.match(h.get('uvHistory').innerHTML,/—/);assert.match(h.get('coastalForecast').innerHTML,/浪高/);
  await h.refresh();assert.equal(h.get('uvForecastBrief').textContent,'');assert.match(h.get('coastalForecast').innerHTML,/暫未能取得/);
+});
+
+test('all hourly WMO icons exist in the SVG sprite and forecast has no blank shower or thunder symbol',async()=>{
+ const codes=Object.keys(WMO_WEATHER).map(Number);
+ const time=new Date().toISOString();
+ for(const code of [...codes,null,42])for(const time of ['2026-12-18T12:00:00+08:00','2026-12-18T22:00:00+08:00']){
+   assert.match(html,new RegExp('<symbol id="i-'+hourlyWeather(code,time).icon+'"'));
+ }
+ const hours=[80,82,95,53,null].map((weatherCode,i)=>({time:new Date(Date.now()+i*3600000).toISOString(),weatherCode,temperature:17,rainChance:i*25}));
+ const h=harness([{...payload('有雨'),hourly:{hours,solar:[]}}]);await settle();
+ assert.match(h.get('hourIcons').innerHTML,/#i-showers/);
+ assert.match(h.get('hourIcons').innerHTML,/#i-heavy/);
+ assert.match(h.get('hourIcons').innerHTML,/#i-thunder/);
+ assert.match(h.get('hourIcons').innerHTML,/#i-drizzle/);
+ assert.match(h.get('hourIcons').innerHTML,/#i-unknown/);
+ assert.equal(h.get('hourFrame').style['--hour-count'],5);
+ assert.equal(h.get('hourChart').viewBox,'0 0 400 66');
 });

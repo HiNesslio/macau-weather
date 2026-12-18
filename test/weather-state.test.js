@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inferScene, solarState } from '../assets/weather-state.js';
+import { inferScene, solarState, hourlyWeather, WMO_WEATHER } from '../assets/weather-state.js';
 test('observed conditions select sky, rain and fog without user choices',()=>{
  for(const [description,scene] of [['多雲','cloudy'],['多雲，部份時間有陽光','partly'],['有幾陣雨','showers'],['雷雨','thunderRain'],['雷暴','thunder'],['大雨','heavy'],['薄霧','mist'],['天晴，沒有雨','sunny']])assert.equal(inferScene(description),scene);
  assert.equal(inferScene('資料更新中'),null);assert.equal(inferScene(null),null);
@@ -23,4 +23,15 @@ test('SMG codes take precedence over mixed descriptions and distinguish squalls'
  assert.equal(inferScene('雷暴', '24'), 'squallThunder');
  assert.equal(inferScene('雷暴', '25'), 'thunder');
  assert.equal(inferScene('有驟雨', 'unknown'), 'showers');
+});
+
+test('every documented WMO condition maps to an intentional SVG, with accurate night and missing states',()=>{
+ const codes=[0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,97,99];
+ assert.deepEqual(Object.keys(WMO_WEATHER).map(Number),codes);
+ const time='2026-12-18T12:00:00+08:00';
+ assert.equal(hourlyWeather(80,time).icon,'showers');assert.equal(hourlyWeather(82,time).icon,'heavy');
+ assert.equal(hourlyWeather(95,time).icon,'thunder');assert.equal(hourlyWeather(53,time).icon,'drizzle');
+ assert.equal(hourlyWeather(75,time).icon,'snow');assert.equal(hourlyWeather(null,time).icon,'unknown');
+ assert.equal(hourlyWeather(42,time).icon,'unknown');assert.equal(hourlyWeather(0,'2026-12-18T22:00:00+08:00').icon,'moon');
+ assert.equal(hourlyWeather(2,'2026-12-18T22:00:00+08:00').icon,'partly-night');
 });

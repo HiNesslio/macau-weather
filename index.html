@@ -29,7 +29,7 @@
 .weather-shell[data-condition="squallThunder"] .rays,.weather-shell[data-condition="thunderRain"] .rays,.weather-shell[data-condition="thunder"] .rays,.weather-shell[data-condition="overcast"] .rays,.weather-shell[data-condition="rain"] .rays,.weather-shell[data-condition="heavy"] .rays,.weather-shell[data-condition="fog"] .rays{opacity:0}
 .flash-overlay{position:absolute;inset:0;z-index:3;pointer-events:none;background:#eff7ff;mix-blend-mode:screen;opacity:0}
 .flash-overlay.strike{animation:flashing .6s ease-out}
-@keyframes flashing{0%,100%{opacity:0}10%{opacity:.45}18%{opacity:.06}29%{opacity:.31}45%{opacity:.04}}
+@keyframes flashing{0%,100%{opacity:0}10%{opacity:.22}18%{opacity:.025}29%{opacity:.14}45%{opacity:.04}}
 @keyframes solar{to{transform:scale(1.024)}}@keyframes rotate{to{transform:rotate(360deg)}}
 .container{max-width:1216px;margin:0 auto;padding-left:46px;padding-right:46px}
 .nav{height:95px;display:flex;align-items:center;gap:30px;position:relative;z-index:9}
@@ -194,6 +194,70 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
   --ray-size:520px;--ray-radius:260px;
  }
 }
+
+/* Atmospheric polish: one optical centre, a white solar disc and diffuse glow.
+   No spinning ray wheel or pulsing sun; motion belongs to weather layers. */
+#atmosphere .celestial-system .celestial{
+ animation:none;transform:scale(.62);opacity:var(--sun-visibility,.45);
+ background:radial-gradient(circle,#fff 0%,#fffef5 62%,#fff8de 84%,#fff1be 94%,rgba(255,242,206,.28) 100%);
+ box-shadow:0 0 9px 4px rgba(255,255,244,.40),0 0 35px 18px rgba(255,244,204,.29);
+ filter:blur(.65px);transition:opacity 1.3s ease,background .9s ease;
+}
+#atmosphere .celestial-system .sky-glow{
+ background:radial-gradient(circle,rgba(255,252,235,.52),rgba(255,244,209,.19) 16%,rgba(255,229,177,.08) 34%,transparent 65%);
+ opacity:var(--sun-visibility,.45);transition:opacity 1.3s ease;
+}
+#atmosphere .celestial-system .rays{
+ background:radial-gradient(ellipse at center,rgba(255,181,103,.17),transparent 55%);
+ animation:none;mask-image:none;-webkit-mask-image:none;opacity:calc(var(--sun-warmth,0)*var(--sun-visibility,.45));
+}
+.weather-shell[data-night="true"] #atmosphere .celestial-system .celestial{
+ transform:scale(.74);filter:blur(.35px);background:radial-gradient(circle at 38% 32%,#fbfcff,#e2ebf2 74%,#b5c8dd 100%);
+ box-shadow:0 0 18px 6px rgba(202,220,244,.15);opacity:var(--sun-visibility,.35);
+}
+.weather-shell[data-night="true"] #atmosphere .celestial-system .sky-glow{background:radial-gradient(circle,rgba(173,206,245,.20),transparent 52%);opacity:var(--sun-visibility,.35)}
+.weather-shell[data-night="true"] #atmosphere .celestial-system .rays,.weather-shell[data-condition="unknown"] #atmosphere .celestial-system .celestial,.weather-shell[data-condition="unknown"] #atmosphere .celestial-system .sky-glow{opacity:0}
+
+/* Forecast card layout: compact grouping, stronger type hierarchy, readable 12h strip. */
+:root{--paper:#f3f7f9;--stroke:#dfe8ed;--rounded:22px}
+.forecast-home>h2{font-size:23px;letter-spacing:-.035em;margin:0 0 20px;line-height:1.3}
+.forecast-home .section-header{align-items:center;margin:0 0 11px;gap:12px}
+.forecast-home .section-header h3{font-size:17px;line-height:1.35;letter-spacing:-.02em;font-weight:680;margin:0}
+.forecast-home .section-header .caption{font-size:11px;color:#61788a;line-height:1.4}
+.forecast-home .sheet-section+.sheet-section{margin-top:26px}
+.panel{box-shadow:0 8px 28px rgba(35,65,85,.045)}
+.hourly{padding:18px 20px 15px;overflow:hidden}
+.hour-scroller{margin:0;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#d3e0e9 transparent}
+.hour-frame{--hour-count:12;min-width:calc(var(--hour-count)*66px)}
+.hour-grid,.rain-grid{grid-template-columns:repeat(var(--hour-count),minmax(0,1fr))}
+.hour-label{font-size:12px;line-height:1.4;color:#657c8c}
+.hour-label:first-child{color:#133e59}
+.hour-icon{height:39px;margin-top:5px}
+.hour-icon svg{width:33px;height:33px}
+.hour-temp{font-size:19px;font-weight:650;margin:2px 0 3px}
+.hour-chart{height:54px;margin-top:1px;overflow:visible}
+.hour-chart .line{stroke-width:2.4;stroke:#5f9fc5;vector-effect:non-scaling-stroke}
+.hour-chart .dot{stroke-width:1.7;vector-effect:non-scaling-stroke}
+.hour-bottom{margin-top:4px;padding-top:9px}
+.rain-grid{margin-top:4px}
+.rain-point{font-size:11px;color:#637e90;gap:3px}
+.bar-track{height:44px}
+.bar{width:16px;border-radius:4px 4px 2px 2px;min-height:0;background:linear-gradient(0deg,#659fca,#a3cfeb)}
+.environment-panel .panel-header{color:#24445b}
+.table-note,.empty-state{color:#60788b}
+@media(max-width:720px){
+ .forecast-home>h2{font-size:21px;margin-bottom:17px}
+ .forecast-home .section-header h3{font-size:16px}
+ .forecast-home .section-header .caption{font-size:10px;max-width:48%}
+ .forecast-home .sheet-section+.sheet-section{margin-top:24px}
+ .hourly{padding:15px 13px 12px}
+ .hour-frame{min-width:calc(var(--hour-count)*61px)}
+ .hour-icon{height:36px}.hour-icon svg{width:30px;height:30px}
+ .hour-temp{font-size:17px}
+ .hour-chart{height:48px}
+ .live-details .metric-title,.live-details .metric-caption{font-weight:520}
+ .live-details .metric{padding:15px 15px}
+}
 </style>
 <link rel="stylesheet" href="./assets/forecast-style.css">
 </head>
@@ -211,6 +275,11 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
 <symbol id="i-rain" viewBox="0 0 40 40"><path d="M8 26h25a7.7 7.7 0 0 0-.2-15.4 11.5 11.5 0 0 0-21.4 2A7 7 0 0 0 8 26" fill="#a6c4d8"/><g stroke="#62a3d1" stroke-linecap="round" stroke-width="2.1"><path d="m12 29-2 6m11-6-2 6m11-6-2 6"/></g></symbol>
 <symbol id="i-heavy" viewBox="0 0 40 40"><path d="M8 24h25a7.7 7.7 0 0 0-.2-15.4 11.5 11.5 0 0 0-21.4 2A7 7 0 0 0 8 24" fill="#8299b2"/><g stroke="#4e9cd0" stroke-linecap="round" stroke-width="2.3"><path d="m11 27-3 9m9-9-3 9m9-9-3 9m9-9-3 9"/></g></symbol>
 <symbol id="i-thunder" viewBox="0 0 40 40"><path d="M8 24h25a7.7 7.7 0 0 0-.2-15.4 11.5 11.5 0 0 0-21.4 2A7 7 0 0 0 8 24" fill="#8296af"/><path d="m21 23-6 8h5l-2 7 9-12h-6l3-3" fill="#f7d17d"/></symbol>
+<symbol id="i-showers" viewBox="0 0 40 40"><path d="M8 24h25a7.7 7.7 0 0 0-.2-15.4 11.5 11.5 0 0 0-21.4 2A7 7 0 0 0 8 24" fill="#a6c4d8"/><g stroke="#5397c6" stroke-width="2" stroke-linecap="round"><path d="m11 27-2 5m10-3-2 5m10-8-2 5m10-2-2 5"/></g></symbol>
+<symbol id="i-partly-night" viewBox="0 0 40 40"><path d="M25 3A11 11 0 1 0 30 22 11 11 0 0 1 25 3Z" fill="#a2b7d3"/><path d="M9 32h23a7 7 0 0 0 0-14 10 10 0 0 0-19 2A6 6 0 0 0 9 32" fill="#c1d4e2" stroke="#a1b8cb" stroke-width=".8"/></symbol>
+<symbol id="i-snow" viewBox="0 0 40 40"><path d="M8 23h25a7.2 7.2 0 0 0-.2-14.4 11.5 11.5 0 0 0-21.4 2A6.5 6.5 0 0 0 8 23" fill="#a6bbd1"/><g stroke="#719fc1" stroke-width="1.5" stroke-linecap="round"><path d="M11 28v8M7 30l8 4m0-4-8 4m13-6v8m-4-6 8 4m0-4-8 4m14-6v8m-4-6 8 4m0-4-8 4"/></g></symbol>
+<symbol id="i-sleet" viewBox="0 0 40 40"><path d="M8 24h25a7 7 0 0 0-.2-14 11 11 0 0 0-21.4 2A6.5 6.5 0 0 0 8 24" fill="#a6bbd1"/><path d="m12 28-2 6m11-6-2 6" stroke="#5397c6" stroke-width="2" stroke-linecap="round"/><path d="M30 27v9m-4-7 8 5m0-5-8 5" stroke="#719fc1" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="i-unknown" viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#aab9c4" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M16 20h8" stroke="#8195a5" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-wind" viewBox="0 0 40 40"><g stroke="#77a9c7" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M3 13h25c8 0 8-11 0-11-4 0-6 3-6 5M6 22h27M3 30h21c8 0 8 9 1 9-4 0-5-3-5-4"/></g></symbol>
 <symbol id="i-fog" viewBox="0 0 40 40"><path d="M8 22h25a7 7 0 0 0 0-14 11 11 0 0 0-21 2.5A6.3 6.3 0 0 0 8 22" fill="#c3d6de"/><g stroke="#9cb9c1" stroke-width="2" stroke-linecap="round"><path d="M4 27h31M9 32h28M3 37h27"/></g></symbol>
 <symbol id="i-haze" viewBox="0 0 40 40"><circle cx="20" cy="14" r="8" fill="#ebc989" opacity=".8"/><g stroke="#c7b497" stroke-width="2.2" stroke-linecap="round"><path d="M3 23h33M7 29h29M3 35h30"/></g></symbol>
@@ -281,8 +350,8 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
    <h2 id="forecastTitle">天氣預報</h2>
   <section class="sheet-section" id="hourly"><div class="section-header"><h3>逐小時預報</h3><span class="caption">Open-Meteo</span></div>
    <div class="panel hourly">
-    <div class="hour-scroller"><div class="hour-frame"><div class="hour-grid" id="hourLabels"></div><div class="hour-grid" id="hourIcons"></div><div class="hour-grid" id="hourTemps"></div>
-     <svg viewBox="0 0 960 66" preserveAspectRatio="none" class="hour-chart" aria-hidden="true"><defs><linearGradient id="hourGrad" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#b1d6ed" stop-opacity=".44"/><stop offset="1" stop-color="#b1d6ed" stop-opacity="0"/></linearGradient></defs><path id="hourArea" class="area"/><path id="hourLine" class="line"/><g id="hourDots"></g></svg>
+    <div class="hour-scroller"><div class="hour-frame" id="hourFrame"><div class="hour-grid" id="hourLabels"></div><div class="hour-grid" id="hourIcons"></div><div class="hour-grid" id="hourTemps"></div>
+     <svg id="hourChart" viewBox="0 0 960 66" preserveAspectRatio="none" class="hour-chart" aria-hidden="true"><defs><linearGradient id="hourGrad" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#b1d6ed" stop-opacity=".44"/><stop offset="1" stop-color="#b1d6ed" stop-opacity="0"/></linearGradient></defs><path id="hourArea" class="area"/><path id="hourLine" class="line"/><g id="hourDots"></g></svg>
      <div class="hour-bottom"><strong>降雨機率</strong></div><div class="rain-grid" id="hourRains"></div></div></div>
    </div></section>
   <section class="sheet-section" id="week">
@@ -318,7 +387,7 @@ html:has(.weather-sheet[open]) { overflow: hidden; }
 </div>
 <script type="module" src="./assets/weather-sheets.js"></script>
 <script type="module">
-import { inferScene, solarState } from './assets/weather-state.js';
+import { inferScene, solarState, hourlyWeather } from './assets/weather-state.js';
 import { renderForecastRows, getSolarTimes } from './assets/forecast-view.js';
 import { CloudRenderer } from './assets/cloud-renderer.js';
 import { warningView, mergeWarnings } from './assets/warning-view.js';
@@ -356,7 +425,9 @@ function setTheme(s){
  const dark=daylight<.55||['heavy','thunder','thunderRain','squallThunder','overcast'].includes(s.id);
  app.style.setProperty('--hero-ink',dark?'#f4f9ff':'#17384f');app.style.setProperty('--hero-soft',dark?'#c4d8e6':'#527791');
  app.style.setProperty('--glass',dark?'rgba(242,248,255,.15)':'rgba(255,255,255,.55)');
- app.style.setProperty('--golden',golden*.12);document.querySelector('meta[name="theme-color"]').content=c[0];
+ app.style.setProperty('--golden',golden*.12);
+ app.style.setProperty('--sun-visibility',night?Math.max(.05,s.sun*.68):s.sun*daylight);
+ app.style.setProperty('--sun-warmth',Math.min(1,golden));document.querySelector('meta[name="theme-color"]').content=c[0];
 }
 function syncSolar(){
  const state=solarState(new Date(),livePayload?.hourly?.solar||[]);
@@ -394,7 +465,9 @@ function newLightning(){const x=canvasW*(canvasW<700?.68:.76),y=canvasH*.065;let
 function drawLightning(g,time,now){if(now>boltEnd||!bolts.length)return;const alpha=Math.max(0,(boltEnd-now)/480);g.save();g.lineCap='round';g.lineJoin='round';for(const b of bolts){g.beginPath();b.nodes.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.shadowBlur=30;g.shadowColor='#bfd9ff';g.strokeStyle=`rgba(174,210,255,${alpha*.68})`;g.lineWidth=10*b.scale;g.stroke();g.strokeStyle=`rgba(250,253,255,${alpha})`;g.lineWidth=2.4*b.scale;g.shadowBlur=12;g.stroke();}g.restore()}
 function renderFrame(t,dt=1,still=false){if(!ctx)return;const s=map.get(current);ctx.clearRect(0,0,canvasW,canvasH);const tm=t;
  if(night)drawStars(ctx,tm);
- clouds.draw(ctx,s,dt/60,daylight,still||motionPaused||reduce.matches);
+ const wind=livePayload?.current?.windSpeed;
+ const windMotion=Number.isFinite(wind)?Math.max(.5,Math.min(1.8,.65+wind/35)):1;
+ clouds.draw(ctx,s,dt/60,daylight,still||motionPaused||reduce.matches,windMotion);
  if(s.fog)drawFog(ctx,s,tm);if(s.haze)drawHaze(ctx,tm);
  if(s.rain){if(!still)drawRain(ctx,s,dt);else{const first=particles;particles=first.map(p=>({...p}));drawRain(ctx,s,0);particles=first;}}
  else if(s.windy){if(!still)drawWind(ctx,dt,tm);else drawWind(ctx,0,tm)}
@@ -402,7 +475,7 @@ function renderFrame(t,dt=1,still=false){if(!ctx)return;const s=map.get(current)
  if(s.lightning && !still)drawLightning(ctx,tm,performance.now());
 }
 function drawStill(){renderFrame(seconds,0,true)}
-function tick(now){raf=0;if(!visible||document.hidden||motionPaused||reduce.matches)return;let dt=Math.min(2.4,Math.max(0,(now-last)/16.67||1));last=now;seconds+=dt/60;renderFrame(seconds,dt);if(map.get(current).lightning && now>stormNext){newLightning();boltEnd=now+485;stormNext=now+3500+Math.random()*4300;const flash=$('flashOverlay');flash.classList.remove('strike');void flash.offsetWidth;flash.classList.add('strike');}raf=requestAnimationFrame(tick)}
+function tick(now){raf=0;if(!visible||document.hidden||motionPaused||reduce.matches)return;let dt=Math.min(2.4,Math.max(0,(now-last)/16.67||1));last=now;seconds+=dt/60;renderFrame(seconds,dt);if(map.get(current).lightning && now>stormNext){newLightning();boltEnd=now+485;stormNext=now+8500+Math.random()*8500;const flash=$('flashOverlay');flash.classList.remove('strike');void flash.offsetWidth;flash.classList.add('strike');}raf=requestAnimationFrame(tick)}
 function start(){if(raf||!visible||document.hidden||motionPaused||reduce.matches)return;last=performance.now();raf=requestAnimationFrame(tick)}function stop(){if(raf){cancelAnimationFrame(raf);raf=0}}
 let livePayload=null,liveFail=false;
 const liveStatus=document.querySelector('.update-line');
@@ -418,15 +491,17 @@ function resetUnverified(){
 }
 function renderHourly(hours){
  if(!hours.length)return;
- const icon=code=>code===0?'sun':code<=2?'partly':code===3?'cloud':code<=48?'fog':code<=67?'rain':code>=95?'thunderRain':'showers';
+ const frame=$('hourFrame');frame.style.setProperty('--hour-count',hours.length);
+ $('hourChart').setAttribute('viewBox','0 0 '+(hours.length*80)+' 66');
  $('hourLabels').innerHTML=hours.map(h=>'<div class="hour-label">'+new Intl.DateTimeFormat('zh-HK',{timeZone:'Asia/Macau',hour:'2-digit',hourCycle:'h23'}).format(new Date(h.time))+'</div>').join('');
- $('hourIcons').innerHTML=hours.map(h=>'<div class="hour-icon">'+svg(h.weatherCode===null?'cloud':icon(h.weatherCode))+'</div>').join('');
+ $('hourIcons').innerHTML=hours.map(h=>{const condition=hourlyWeather(h.weatherCode,h.time,livePayload?.hourly?.solar||[]);return '<div class="hour-icon" role="img" aria-label="'+esc(condition.label)+'" title="'+esc(condition.label)+'">'+svg(condition.icon)+'</div>'}).join('');
  $('hourTemps').innerHTML=hours.map(h=>'<div class="hour-temp">'+(Number.isFinite(h.temperature)?Math.round(h.temperature)+'°':'—')+'</div>').join('');
- $('hourRains').innerHTML=hours.map(h=>'<div class="rain-point"><div class="bar-track"><div class="bar" style="height:'+(Number.isFinite(h.rainChance)?Math.max(2,h.rainChance*.26):0)+'px"></div></div><span>'+(Number.isFinite(h.rainChance)?h.rainChance+'%':'—')+'</span></div>').join('');
+ $('hourRains').innerHTML=hours.map(h=>'<div class="rain-point"><div class="bar-track"><div class="bar" style="height:'+(Number.isFinite(h.rainChance)?h.rainChance*.44:0)+'px"></div></div><span>'+(Number.isFinite(h.rainChance)?h.rainChance+'%':'—')+'</span></div>').join('');
  const values=hours.map(h=>h.temperature).filter(Number.isFinite),min=Math.min(...values)-1,max=Math.max(...values)+1;
  let path='',previous=false;const dots=[];
  hours.forEach((h,i)=>{if(!Number.isFinite(h.temperature)){previous=false;return;}const x=40+i*80,y=54-(h.temperature-min)/(max-min)*38;path+=(previous?' L':' M')+x+' '+y;dots.push('<circle cx="'+x+'" cy="'+y+'" r="3" class="dot"/>');previous=true;});
  $('hourLine').setAttribute('d',path);$('hourDots').innerHTML=dots.join('');
+ $('hourArea').setAttribute('d',values.length===hours.length&&hours.length>1?path+' L '+(40+(hours.length-1)*80)+' 65 L 40 65 Z':'');
  $('rainChance').innerHTML=Number.isFinite(hours[0].rainChance)?hours[0].rainChance+'<small>%</small>':'—';
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

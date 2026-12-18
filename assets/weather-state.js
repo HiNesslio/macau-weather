@@ -43,3 +43,25 @@ export function solarState(now = new Date(), solar = []) {
   const altitude=Math.asin(Math.sin(lat)*Math.sin(decl)+Math.cos(lat)*Math.cos(decl)*Math.cos(angle))*180/Math.PI;
   return {night:altitude<-.833, daylight:smooth(-6,5,altitude), golden:Math.exp(-Math.pow(altitude/6,2))};
 }
+
+// Open-Meteo WMO weather codes, distinct from DSMG condition codes.
+export const WMO_WEATHER = Object.freeze({
+  0:['sun','晴朗'],1:['partly','大致天晴'],2:['partly','部分多雲'],3:['overcast','密雲'],
+  45:['fog','有霧'],48:['fog','凍霧'],
+  51:['drizzle','微雨'],53:['drizzle','毛毛雨'],55:['drizzle','較強毛毛雨'],56:['sleet','凍毛毛雨'],57:['sleet','較強凍毛毛雨'],
+  61:['rain','小雨'],63:['rain','中雨'],65:['heavy','大雨'],66:['sleet','凍雨'],67:['sleet','較強凍雨'],
+  71:['snow','小雪'],73:['snow','降雪'],75:['snow','大雪'],77:['snow','雪粒'],
+  80:['showers','小驟雨'],81:['showers','驟雨'],82:['heavy','強烈驟雨'],85:['snow','陣雪'],86:['snow','大陣雪'],
+  95:['thunder','雷暴'],96:['thunder','雷暴伴冰雹'],97:['thunder','強烈雷暴'],99:['thunder','雷暴伴大冰雹']
+});
+export function hourlyWeather(code, time, solar = []) {
+  const entry = Number.isInteger(code) ? WMO_WEATHER[code] : null;
+  if(!entry)return {icon:'unknown',label:'天氣資料暫缺'};
+  let [icon,label]=entry;
+  const date=new Date(time);
+  if (Number.isFinite(date.getTime()) && solarState(date,solar).night) {
+    if(icon==='sun')icon='moon';
+    if(icon==='partly')icon='partly-night';
+  }
+  return {icon,label};
+}
